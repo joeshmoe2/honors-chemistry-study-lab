@@ -149,7 +149,8 @@ table.t th{background:var(--surface-2);font-weight:700}
 svg.dia{width:100%;height:auto;display:block;max-width:100%}
 svg text{font-family:var(--f-body)}
 label.fld{display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--muted);font-weight:600}
-input[type=number],input[type=text],select,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;max-width:100%}
+[hidden]{display:none!important}
+input[type=number],input[type=text],input[type=email],input[type=password],select,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;max-width:100%}
 textarea{width:100%;min-height:90px;resize:vertical}
 input[type=range]{width:100%;min-height:36px;accent-color:var(--uc)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.95rem}

@@ -19,6 +19,10 @@ The whole site is one self-contained HTML file: no login, no server, no build st
 
 Practice problems are generated with new numbers or compounds each time. Numeric answers are accepted within ±2%. Progress (questions tried and correct per unit) is saved in the student’s own browser.
 
+## Sign-ins and teacher panel (optional)
+
+The GitHub Pages site can have student sign-ins and a teacher panel, using a free Firebase project you own. Students need no approval; teacher accounts must be approved by the site owner. Setup steps: [SETUP-ACCOUNTS.md](SETUP-ACCOUNTS.md). Until `src/firebase-config.js` is filled in, the site works exactly as before, with no sign-ins. Access rules: [`firestore.rules`](firestore.rules). If you change the rules, re-run their tests (needs Node and Java): `npm --prefix tests install && npm --prefix tests test`.
+
 ## Editing
 
 The site is built from the files in [`src/`](src):
@@ -30,6 +34,8 @@ The site is built from the files in [`src/`](src):
 | `data.js` | element data, electron configurations, periodic trends |
 | `u1.js` … `u7.js` | one file per unit (see note below) |
 | `app.js` | dashboard, unit pages, Mixed Review, routing |
+| `firebase-config.js` | Firebase settings (empty = sign-ins off) |
+| `accounts.js` | sign-in, account page, teacher panel (GitHub Pages build only) |
 | `build.py` | inlines everything into `index.html` |
 
 After editing, rebuild:

@@ -18,10 +18,11 @@ function renderHome() {
     <div class="overall"><div class="stat"><b data-overall-a>0</b><span>questions tried</span></div><div class="stat"><b data-overall-c>0</b><span>correct</span></div><div class="stat"><b data-overall-p>—</b><span>accuracy</span></div></div></section>
     <div class="tiles">${UNITS.map(u => tile(u)).join('')}
     <a class="tile mixed" href="#mixed"><div class="elem"><span class="z">∑</span><span class="sy">Mx</span><span class="ms">All units</span></div><div><h3>Mixed Review</h3><p>10 questions drawn from all six units. Great the night before a cumulative test.</p><div class="pbar" data-prog="mixed-none" style="visibility:hidden"><i></i></div></div></a></div>
-    <div class="homefoot"><span>Progress is saved on this device. If your browser blocks storage, it lasts until you close the page.</span><span class="row" data-reset-wrap><button class="btn sm ghost" type="button" data-reset>Reset all progress</button></span></div></div>`;
+    <div id="myResults"></div>
+    <div class="homefoot"><span data-savenote>Progress is saved on this device. If your browser blocks storage, it lasts until you close the page.</span><span class="row" data-reset-wrap><button class="btn sm ghost" type="button" data-reset>Reset all progress</button></span></div></div>`;
   const rw = $('[data-reset-wrap]', app);
   $('[data-reset]', app).onclick = () => { rw.innerHTML = `<span class="small">Erase all progress?</span><button class="btn sm" type="button" data-yes>Yes, reset</button><button class="btn sm ghost" type="button" data-no>Cancel</button>`; $('[data-yes]', rw).onclick = () => { Progress.reset(); renderHome(); toast('Progress reset'); }; $('[data-no]', rw).onclick = renderHome; };
-  updateProgressUI();
+  updateProgressUI(); Hooks.home && Hooks.home();
 }
 function renderMixed() {
   current = { uid: 'mixed', tab: null }; document.title = 'Mixed Review · Honors Chemistry Study Lab';
@@ -30,7 +31,7 @@ function renderMixed() {
     <div class="wrap panel"><div class="row small" style="margin-bottom:12px" data-units>${UNITS.map(u => `<label class="row ${u.id}" style="gap:6px"><input type="checkbox" value="${u.id}" checked> Unit ${u.num}</label>`).join('')}<button class="btn sm" type="button" data-go>Start a new mixed quiz</button></div><div data-q></div></div></div>`;
   const go = () => { const ids = $$('[data-units] input:checked', app).map(i => i.value); if (!ids.length) { toast('Pick at least one unit.'); return; }
     let pool = []; UNITS.filter(u => ids.includes(u.id)).forEach(u => pool = pool.concat(shuffle(unitPool(u)).slice(0, Math.max(3, Math.ceil(12 / ids.length)))));
-    Quiz($('[data-q]', app), pool, 'Mixed Review'); };
+    Quiz($('[data-q]', app), pool, 'Mixed Review', 'mixed'); };
   $('[data-go]', app).onclick = go; go();
 }
 function renderUnit(u, tab) {
@@ -53,7 +54,7 @@ function switchTab(u, tab, toolId) {
   if (tab === 'ideas') {
     panel.innerHTML = `<div class="ideas">${u.ideas}</div><div class="row" style="margin-top:18px"><a class="btn primary" href="#${u.id}-tools">Try the tools →</a><a class="btn" href="#${u.id}-cards">Flashcards</a><a class="btn" href="#${u.id}-quiz">Take the quiz</a></div>`;
   } else if (tab === 'cards') { Flashcards(panel, u.cards, u.id); }
-  else if (tab === 'quiz') { panel.appendChild(el(`<p class="small muted" style="margin-bottom:10px">10 random questions with instant feedback and a worked explanation for each one. Numeric answers accept ±2%.</p>`)); const qb = el('<div></div>'); panel.appendChild(qb); Quiz(qb, unitPool(u), `Unit ${u.num} quiz`); }
+  else if (tab === 'quiz') { panel.appendChild(el(`<p class="small muted" style="margin-bottom:10px">10 random questions with instant feedback and a worked explanation for each one. Numeric answers accept ±2%.</p>`)); const qb = el('<div></div>'); panel.appendChild(qb); Quiz(qb, unitPool(u), `Unit ${u.num} quiz`, u.id); }
   else {
     panel.innerHTML = `<div class="toolpick" role="group" aria-label="Tools">${u.tools.map(t => `<button class="toolbtn" type="button" data-tool="${t.id}" aria-pressed="false"><b>${t.name}</b><span>${t.desc}</span></button>`).join('')}</div><div id="toolArea"></div>`;
     $('.toolpick', panel).onclick = e => { const b = e.target.closest('[data-tool]'); if (b) location.hash = `${u.id}-${b.dataset.tool}`; };
@@ -69,9 +70,11 @@ function openTool(u, id, scroll) {
   if (scroll) { const y = area.getBoundingClientRect().top + window.scrollY - 120; window.scrollTo({ top: Math.max(0, y), behavior: reduceMotion() ? 'auto' : 'smooth' }); }
 }
 function route() {
+  app.onclick = null;
   const h = (location.hash || '').slice(1) || 'home';
   if (h === 'home') { Live.clear(); renderHome(); window.scrollTo(0, 0); return; }
   if (h === 'mixed') { Live.clear(); renderMixed(); window.scrollTo(0, 0); return; }
+  if (ExtraRoutes[h]) { Live.clear(); current = { uid: h, tab: null }; $('#crumb').textContent = ''; ExtraRoutes[h](app); window.scrollTo(0, 0); return; }
   if (/^u6(-|$)/.test(h)) { const rest6 = h.slice(2); location.replace('#u5' + (rest6 && !['-ideas', '-cards', '-quiz', '-tools'].includes(rest6) ? rest6 : rest6 === '-tools' ? '-water' : '')); return; }
   const [uid, ...rest] = h.split('-'); const u = UNITS.find(x => x.id === uid);
   if (!u) { Live.clear(); renderHome(); return; }

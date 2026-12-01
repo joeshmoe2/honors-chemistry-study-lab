@@ -1,0 +1,7 @@
+{
+  "name": "chem-study-lab-tests",
+  "private": true,
+  "description": "Security-rule tests for firestore.rules (run from the repo root: npm --prefix tests install && npm --prefix tests test)",
+  "scripts": { "test": "cd .. && npx --prefix tests firebase emulators:exec --only firestore --project demo-chem \"node tests/firestore-rules.test.js\"" },
+  "devDependencies": { "firebase-tools": "^13.35.1", "firebase": "10.14.1", "@firebase/rules-unit-testing": "^3.0.4" }
+}

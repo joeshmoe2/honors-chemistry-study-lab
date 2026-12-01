@@ -49,11 +49,14 @@ const Store = {
   get(k, d) { try { const v = localStorage.getItem('hcsl:' + k); if (v != null) return JSON.parse(v); } catch (e) { } return k in this.mem ? this.mem[k] : d; },
   set(k, v) { this.mem[k] = v; try { localStorage.setItem('hcsl:' + k, JSON.stringify(v)); } catch (e) { } }
 };
+/* optional listeners and extra pages (used by the accounts module on the GitHub Pages build; inert elsewhere) */
+const Hooks = { progress: null, quizDone: null, home: null };
+const ExtraRoutes = {};
 const Progress = {
   d: Store.get('progress', {}),
-  rec(u, ok) { if (!u) return; const p = this.d[u] || (this.d[u] = { a: 0, c: 0 }); p.a++; if (ok) p.c++; Store.set('progress', this.d); updateProgressUI(); },
+  rec(u, ok) { if (!u) return; const p = this.d[u] || (this.d[u] = { a: 0, c: 0 }); p.a++; if (ok) p.c++; Store.set('progress', this.d); updateProgressUI(); Hooks.progress && Hooks.progress(); },
   get(u) { return this.d[u] || { a: 0, c: 0 }; },
-  reset() { this.d = {}; Store.set('progress', {}); updateProgressUI(); }
+  reset() { this.d = {}; Store.set('progress', {}); updateProgressUI(); Hooks.progress && Hooks.progress(); }
 };
 function updateProgressUI() {
   $$('[data-prog]').forEach(n => {
@@ -208,7 +211,7 @@ function Drill(box, gen, uid, opts = {}) {
   return { next };
 }
 /* 10-question quiz from a pool of {u, f} where f() returns a question */
-function Quiz(box, pool, title) {
+function Quiz(box, pool, title, unitId) {
   function start() {
     const order = shuffle(pool); const chosen = [];
     for (let i = 0; chosen.length < 10 && i < 40; i++) chosen.push(order[i % order.length]);
@@ -231,6 +234,7 @@ function Quiz(box, pool, title) {
     }
     function end() {
       const s = res.filter(Boolean).length;
+      if (Hooks.quizDone) { try { Hooks.quizDone({ unit: unitId || '', title, score: s, total: 10, missed: qs.filter((_, k) => !res[k]).map(x => x.q.q.replace(/<svg[\s\S]*?<\/svg>/g, '[diagram]').replace(/<sub>(\d+)<\/sub>/g, (m, d) => subNum(d)).replace(/<sup>([0-9+\-−]+)<\/sup>/g, (m, d) => supNum(d.replace('−', '-'))).replace(/<(br|\/div|\/p|\/li|\/td)[^>]*>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim().slice(0, 100)) }); } catch (e) { } }
       const msg = s >= 9 ? 'Test-ready. Try Mixed Review to keep it fresh.' : s >= 7 ? 'Solid. Re-read the explanations you missed and retake.' : s >= 5 ? 'Getting there. Use the tools for the topics you missed, then retake.' : 'Start with Key Ideas and the flashcards, then try again.';
       area.innerHTML = `<div class="qcard center stack" style="align-items:center"><div class="big">${s} / 10</div><p>${msg}</p><button class="btn primary" type="button">New 10-question quiz</button></div>`;
       $('.qn', head).textContent = `${title} · Finished`;

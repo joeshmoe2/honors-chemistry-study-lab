@@ -1,0 +1,70 @@
+rules_version = '2';
+// Security rules for the Chem Study Lab accounts (paste into Firebase console → Firestore → Rules).
+//  • Anyone signed in is a student by default and can read/write only their own record.
+//  • Teacher access must be requested (verified email required) and approved by an admin.
+//  • Admins are listed in the /admins collection, which can only be edited in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function verified() { return request.auth.token.email_verified == true; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(me())); }
+    function isTeacher() {
+      return isAdmin() || (signedIn()
+        && exists(/databases/$(database)/documents/users/$(me()))
+        && get(/databases/$(database)/documents/users/$(me())).data.teacherStatus == 'approved');
+    }
+    // OPTIONAL: to allow only your school's accounts, add this to signedIn() above:
+    //   && request.auth.token.email.matches('.*@yourschool[.]org$')
+    function validProfile(d) {
+      return d.keys().hasOnly(['email', 'name', 'classPeriod', 'teacherStatus', 'progress', 'lastActive', 'createdAt', 'requestedAt', 'reviewedAt', 'verified'])
+        && d.email == request.auth.token.email
+        && d.verified == verified()
+        && d.name is string && d.name.size() <= 80
+        && d.classPeriod is string && d.classPeriod.size() <= 40
+        && d.progress is map && d.progress.size() <= 20
+        && d.teacherStatus in ['none', 'pending', 'approved', 'denied'];
+    }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && me() == uid;
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (me() == uid || isTeacher());
+      allow create: if signedIn() && me() == uid && validProfile(request.resource.data)
+        && (request.resource.data.teacherStatus == 'none'
+            || (request.resource.data.teacherStatus == 'pending' && verified()));
+      allow update: if signedIn() && (
+        // a person editing their own record: may never approve themselves
+        (me() == uid && validProfile(request.resource.data)
+          && (request.resource.data.teacherStatus == resource.data.teacherStatus
+              || (request.resource.data.teacherStatus == 'pending' && resource.data.teacherStatus in ['none', 'denied'] && verified())
+              || (request.resource.data.teacherStatus == 'none' && resource.data.teacherStatus == 'pending')))
+        // an admin approving, denying or revoking: may change nothing else
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teacherStatus', 'reviewedAt'])
+            && request.resource.data.teacherStatus in ['none', 'approved', 'denied']));
+      allow delete: if isAdmin();
+
+      match /quizzes/{qid} {
+        allow read: if signedIn() && (me() == uid || isTeacher());
+        allow create: if signedIn() && me() == uid
+          && request.resource.data.keys().hasOnly(['unit', 'title', 'score', 'total', 'missed', 'at'])
+          && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= 10
+          && request.resource.data.total == 10
+          && request.resource.data.unit is string && request.resource.data.unit.size() <= 80
+          && request.resource.data.title is string && request.resource.data.title.size() <= 80
+          && request.resource.data.missed is list && request.resource.data.missed.size() <= 10
+          && request.resource.data.at == request.time;
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // teacher panel: read every student's quiz results at once
+    match /{path=**}/quizzes/{qid} {
+      allow read: if isTeacher();
+    }
+  }
+}
