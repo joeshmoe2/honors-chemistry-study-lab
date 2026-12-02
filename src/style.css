@@ -307,3 +307,4 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--uc)}
 .grid7 input{width:96px;min-height:40px;font-family:var(--f-mono)}
 .grid7 th{white-space:nowrap}
 .formula.wrap{white-space:normal}
+#acCode::placeholder{text-transform:none;letter-spacing:normal;font-family:var(--f-body)}

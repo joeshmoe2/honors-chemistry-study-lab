@@ -7,6 +7,7 @@ Sign-ins work on the **GitHub Pages** site (https://joeshmoe2.github.io/honors-c
 **What you get once it’s on:**
 - **Students** sign in with Google or with their school email and a password. No approval needed. Their progress and quiz scores follow them to any device.
 - **Teachers** request access from *My account*. You approve or deny each request. Approved teachers see the **Teacher panel**: every student’s progress by unit, all quiz scores, the most-missed questions, and CSV downloads.
+- **Classes:** teachers create classes in the Teacher panel, and each gets a 6-character code (like `K7P2QX`). Students enter codes on *My account* to join, and can be in several classes at once (up to 10).
 - **You (admin)** approve teachers and can remove teacher access.
 
 ---
@@ -58,8 +59,18 @@ That’s it. Post the GitHub Pages link in Google Classroom.
 
 - **Approving teachers:** Teacher panel → *Teacher accounts (admin)* → **Approve** or **Deny**. A teacher must verify their email before they can request access (Google sign-ins count as verified). Requests from emails that look like student accounts are flagged ⚠.
 - **Student emails:** an email with numbers in it (like a graduation year or ID, `27jsmith@…`) or a “student” domain (`@students.yourschool.org`) is treated as a student account: it doesn’t get a “Request teacher access” button. To turn that off, set `studentEmailHints: false` in `src/firebase-config.js`.
-- **Classes:** students can enter a class or period on *My account*; the Teacher panel can filter by it.
+- **Classes:** in the Teacher panel, type a class name under **My classes** and click **Create class**. Give students the code shown (the **Copy** button copies it). Students go to **My account → My classes**, type the code and click **Join class**; they can join more than one class and leave one anytime. The panel opens on **All my classes**; the **Class** menu shows one class, **All students**, or other teachers’ classes. Deleting a class doesn’t delete any student accounts.
+- **Who sees what:** every approved teacher can see every student, not only students in their own classes. Approve only staff you trust with all students’ results.
 - **Shared computers:** signing out clears that computer’s progress. If someone practiced before signing in, the site asks whether to add that practice to their account.
+
+## When the security rules change
+
+Updates to the site sometimes add new kinds of records (for example, class codes). When that happens, the site’s `firestore.rules` file changes too, and the new feature won’t work until Firebase has the new version:
+
+1. Open [`firestore.rules`](firestore.rules) in the repo and copy all of it.
+2. Firebase → **Firestore Database → Rules** → delete everything in the box → paste → **Publish**.
+
+If students see “The site’s database rules don’t allow that”, this step was missed.
 
 ## Optional: only allow your school’s accounts
 

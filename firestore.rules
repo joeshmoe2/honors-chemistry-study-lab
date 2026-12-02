@@ -3,6 +3,7 @@ rules_version = '2';
 //  • Anyone signed in is a student by default and can read/write only their own record.
 //  • Teacher access must be requested (verified email required) and approved by an admin.
 //  • Admins are listed in the /admins collection, which can only be edited in the Firebase console.
+//  • Teachers create classes with a 6-character code; students join by code (up to 10 classes).
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -17,18 +18,36 @@ service cloud.firestore {
     // OPTIONAL: to allow only your school's accounts, add this to signedIn() above:
     //   && request.auth.token.email.matches('.*@yourschool[.]org$')
     function validProfile(d) {
-      return d.keys().hasOnly(['email', 'name', 'classPeriod', 'teacherStatus', 'progress', 'lastActive', 'createdAt', 'requestedAt', 'reviewedAt', 'verified'])
+      return d.keys().hasOnly(['email', 'name', 'classPeriod', 'classes', 'teacherStatus', 'progress', 'lastActive', 'createdAt', 'requestedAt', 'reviewedAt', 'verified'])
         && d.email == request.auth.token.email
         && d.verified == verified()
         && d.name is string && d.name.size() <= 80
         && d.classPeriod is string && d.classPeriod.size() <= 40
         && d.progress is map && d.progress.size() <= 20
+        && (!('classes' in d) || (d.classes is list && d.classes.size() <= 10))
         && d.teacherStatus in ['none', 'pending', 'approved', 'denied'];
     }
 
     match /admins/{uid} {
       allow read: if signedIn() && me() == uid;
       allow write: if false;
+    }
+
+    // Classes: the document id IS the class code. Students may look one up by its exact code
+    // (get) but cannot list or browse classes; only teachers can list them.
+    match /classes/{code} {
+      allow get: if signedIn();
+      allow list: if isTeacher();
+      allow create: if isTeacher()
+        && request.resource.data.keys().hasOnly(['name', 'code', 'teacherUid', 'teacherName', 'createdAt'])
+        && code.matches('^[A-Z0-9]{6}$') && request.resource.data.code == code
+        && request.resource.data.teacherUid == me()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.teacherName is string && request.resource.data.teacherName.size() <= 80;
+      allow update: if isTeacher() && resource.data.teacherUid == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80;
+      allow delete: if (isTeacher() && resource.data.teacherUid == me()) || isAdmin();
     }
 
     match /users/{uid} {
